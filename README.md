@@ -197,3 +197,7 @@ The architecture, the hyperparameters, the augmentation, the ImageNet normalisat
 Refactored from my Kaggle notebook, [Oral_Diseases_Classification](https://www.kaggle.com/code/maramkhalid67/oral-diseases-classification).
 
 The model code follows the standard torchvision transfer-learning pattern: load ResNet18 (He et al., "Deep Residual Learning for Image Recognition") with ImageNet weights and replace the final fully connected layer. The dataset is the work of its Kaggle publisher, credited above.
+
+## Licence
+
+Released under the [MIT License](LICENSE).
