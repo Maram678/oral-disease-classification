@@ -9,6 +9,7 @@ import pytest
 import torch
 from PIL import Image
 
+from oral_disease import train as train_module
 from oral_disease.data import (
     SUBSETS,
     build_loader,
@@ -19,7 +20,6 @@ from oral_disease.data import (
     split_samples,
     subset_counts,
 )
-from oral_disease import train as train_module
 from oral_disease.duplicates import check_split, dhash
 from oral_disease.evaluate import evaluate
 from oral_disease.model import build_model

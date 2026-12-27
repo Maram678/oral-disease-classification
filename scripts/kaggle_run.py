@@ -136,7 +136,7 @@ def main():
     print(f"Job {JOB}, Python {sys.version.split()[0]}, {platform.platform()}", flush=True)
     subprocess.run(["git", "clone", "-q", "-b", BRANCH, REPO_URL, str(REPO)], check=True)
     commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True
+        ["git", "rev-parse", "HEAD"], check=True, cwd=REPO, capture_output=True, text=True
     ).stdout.strip()
     sh("pip install -q -e '.[dev]'")
     (REPO / "data").mkdir(exist_ok=True)
