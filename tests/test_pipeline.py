@@ -20,9 +20,10 @@ from oral_disease.data import (
     split_samples,
     subset_counts,
 )
-from oral_disease.duplicates import check_split, dhash
+from oral_disease.duplicates import check_split
 from oral_disease.evaluate import evaluate
 from oral_disease.model import build_model
+from oral_disease.near_copies import dhash, group_near_copies, image_hashes
 from oral_disease.predict import Predictor
 from oral_disease.train import class_weights, train
 from oral_disease.utils import load_checkpoint, load_config
@@ -351,3 +352,51 @@ def test_duplicate_check_finds_resized_and_mirrored_copies(tmp_path):
     assert report["test"]["near_copy_of_a_training_image"] == 2
     assert report["val"]["identical_hash"] == 1
     assert report["test"]["per_class"]["X"] == {"images": 3, "near_copy": 2}
+
+
+def test_near_copies_are_grouped_across_resizing_and_mirroring(tmp_path):
+    rng = np.random.default_rng(2)
+    base = Image.fromarray(rng.integers(0, 255, size=(64, 96, 3)).astype(np.uint8))
+    base = base.resize((192, 128))
+    other = Image.fromarray(rng.integers(0, 255, size=(64, 96, 3)).astype(np.uint8))
+    images = [
+        base,
+        other.resize((192, 128)),
+        base.resize((96, 64)),
+        base.transpose(Image.Transpose.FLIP_LEFT_RIGHT),
+    ]
+    paths = []
+    for index, image in enumerate(images):
+        paths.append(tmp_path / f"{index}.png")
+        image.convert("RGB").save(paths[-1])
+    hashes, mirrored = image_hashes(paths)
+    assert group_near_copies(hashes, mirrored, max_distance=4) == [0, 1, 0, 0]
+    # Distance 0 still links exact and mirrored copies; links are followed transitively.
+    chain = np.array([0b0000, 0b0001, 0b0011, 0b1111], dtype=np.uint64)
+    assert group_near_copies(chain, chain, max_distance=1) == [0, 0, 0, 3]
+
+
+def test_grouped_split_keeps_each_group_in_one_subset():
+    samples = [(f"{label}/{index}.jpg", label) for label in "AB" for index in range(40)]
+    # Groups of four consecutive images within each class.
+    groups = [index // 4 for index in range(len(samples))]
+    rows = split_samples(samples, val_size=0.2, test_size=0.2, seed=3, groups=groups)
+
+    subsets_of_group = {}
+    for row, group in zip(rows, groups):
+        subsets_of_group.setdefault(group, set()).add(row["subset"])
+    assert all(len(subsets) == 1 for subsets in subsets_of_group.values())
+    counts = subset_counts(rows)
+    for label in "AB":
+        assert counts[label] == {"train": 24, "val": 8, "test": 8}
+    assert split_samples(samples, 0.2, 0.2, seed=3, groups=groups) == rows
+    with pytest.raises(ValueError, match="too few groups"):
+        split_samples(samples, 0.2, 0.2, seed=3, groups=[0] * 40 + [1] * 40)
+
+
+def test_manifest_with_near_copy_groups(data_root, tmp_path):
+    config = make_config(data_root, tmp_path)
+    config["data"]["group_near_copies"] = 0
+    rows = build_manifest(config["data"], config["seed"])
+    assert len(rows) == 3 * IMAGES_PER_CLASS + 1
+    assert {row["subset"] for row in rows} == set(SUBSETS)

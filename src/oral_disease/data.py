@@ -15,6 +15,7 @@ from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
+from oral_disease.near_copies import group_near_copies, image_hashes
 from oral_disease.utils import load_config
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
@@ -74,11 +75,54 @@ def find_images(root, sources):
     return sorted(labels_by_path.items())
 
 
-def split_samples(samples, val_size, test_size, seed):
+def split_groups(samples, groups, val_size, test_size, seed):
+    """Stratified split that keeps every group of images in one subset.
+
+    `groups` gives a group id per sample. Each group is filed under the label of its first
+    image. For each label the groups are shuffled with `seed`, then whole groups go to test
+    until it holds `test_size` of that label's images, then to val, and the rest to train.
+    Returns manifest rows.
+    """
+    members = {}
+    for index, group in enumerate(groups):
+        members.setdefault(group, []).append(index)
+    groups_by_label = {}
+    for group in sorted(members):
+        groups_by_label.setdefault(samples[members[group][0]][1], []).append(group)
+
+    rng = np.random.default_rng(seed)
+    subset_of = {}
+    for label in sorted(groups_by_label):
+        label_groups = groups_by_label[label]
+        total = sum(len(members[group]) for group in label_groups)
+        targets = {"test": round(test_size * total), "val": round(val_size * total)}
+        counts = {"test": 0, "val": 0}
+        for position in rng.permutation(len(label_groups)):
+            group = label_groups[position]
+            subset = next((s for s in ("test", "val") if counts[s] < targets[s]), "train")
+            if subset != "train":
+                counts[subset] += len(members[group])
+            subset_of.update({index: subset for index in members[group]})
+    rows = [
+        {"path": path, "label": label, "subset": subset_of[index]}
+        for index, (path, label) in enumerate(samples)
+    ]
+    for label in groups_by_label:
+        present = {row["subset"] for row in rows if row["label"] == label}
+        if present != set(SUBSETS):
+            raise ValueError(f"Class '{label}' has too few groups to fill train, val and test")
+    return rows
+
+
+def split_samples(samples, val_size, test_size, seed, groups=None):
     """Assign every (path, label) pair to train, val or test with a stratified random split.
 
-    `val_size` and `test_size` are fractions of the whole dataset. Returns manifest rows.
+    `val_size` and `test_size` are fractions of the whole dataset. When `groups` is given (one
+    group id per sample), images of one group always land in the same subset; see
+    `split_groups`. Returns manifest rows.
     """
+    if groups is not None:
+        return split_groups(samples, groups, val_size, test_size, seed)
     labels = np.array([label for _, label in samples])
     indices = np.arange(len(samples))
     try:
@@ -132,9 +176,24 @@ def read_manifest(path):
 
 
 def build_manifest(data_cfg, seed):
-    """Scan the class folders, split the images and save the manifest. Returns its rows."""
+    """Scan the class folders, split the images and save the manifest. Returns its rows.
+
+    With `group_near_copies: <bits>` in the data config, images whose difference hashes (or
+    the hash of one and the mirror image of the other) are within that many bits are kept in
+    the same subset, so no validation or test image is a near-copy of a training image.
+    """
     samples = find_images(data_cfg["root"], data_cfg["sources"])
-    rows = split_samples(samples, data_cfg["val_size"], data_cfg["test_size"], seed)
+    groups = None
+    max_distance = data_cfg.get("group_near_copies")
+    if max_distance is not None:
+        root = Path(data_cfg["root"])
+        hashes, mirrored = image_hashes([root / path for path, _ in samples])
+        groups = group_near_copies(hashes, mirrored, max_distance)
+        print(
+            f"Grouped {len(samples)} images into {len(set(groups))} groups of near-copies "
+            f"(hash distance <= {max_distance})"
+        )
+    rows = split_samples(samples, data_cfg["val_size"], data_cfg["test_size"], seed, groups)
     write_manifest(rows, data_cfg["manifest"])
     return rows
 

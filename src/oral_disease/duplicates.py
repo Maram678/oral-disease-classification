@@ -2,12 +2,9 @@
 
 python -m oral_disease.duplicates --config configs/default.yaml
 
-Each image is reduced to a 64-bit difference hash (dHash): the image is shrunk to 9 x 8 grey
-pixels and each bit records whether a pixel is brighter than its right-hand neighbour. Copies
-that were only resized, recompressed or slightly brightened keep almost the same hash, so a small
-Hamming distance between two hashes marks a near-copy. A mirrored copy is caught by also hashing
-every training image flipped left to right. Rotated, cropped or strongly distorted variants
-change the hash, so the counts are a lower bound on leakage, not a full count.
+Images are compared by their 64-bit difference hash (see near_copies.py). A mirrored copy is
+caught by also hashing every training image flipped left to right. Rotated, cropped or strongly
+distorted variants change the hash, so the counts are a lower bound on leakage, not a full count.
 """
 
 import argparse
@@ -16,39 +13,11 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 
 from oral_disease.data import load_or_build_manifest
+from oral_disease.near_copies import dhash, nearest_distances
 from oral_disease.utils import load_config
-
-
-def dhash(image, flip=False):
-    """Return the 64-bit difference hash of a PIL image as a Python int."""
-    image = image.convert("L")
-    if flip:
-        image = ImageOps.mirror(image)
-    pixels = np.asarray(image.resize((9, 8), Image.Resampling.LANCZOS), dtype=np.int16)
-    bits = (pixels[:, 1:] > pixels[:, :-1]).flatten()
-    return int(sum(1 << index for index, bit in enumerate(bits) if bit))
-
-
-def popcount(values):
-    """Number of set bits in each element of a uint64 array."""
-    if hasattr(np, "bitwise_count"):
-        return np.bitwise_count(values)
-    as_bytes = values.reshape(-1, 1).view(np.uint8)
-    return np.unpackbits(as_bytes, axis=1).sum(axis=1).reshape(values.shape)
-
-
-def nearest_distances(queries, references):
-    """For each query hash, the smallest Hamming distance to any reference hash."""
-    queries = np.asarray(queries, dtype=np.uint64)
-    references = np.asarray(references, dtype=np.uint64)
-    result = np.empty(len(queries), dtype=np.int64)
-    for start in range(0, len(queries), 256):
-        block = queries[start : start + 256, None] ^ references[None, :]
-        result[start : start + 256] = popcount(block).min(axis=1)
-    return result
 
 
 def check_split(rows, root, max_distance=4):
