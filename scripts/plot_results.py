@@ -1,6 +1,6 @@
 """Draw the README figures from the result files in results/.
 
-python scripts/plot_results.py
+MPLBACKEND=Agg python scripts/plot_results.py
 
 Needs only matplotlib and numpy. Reads results/<run>/history.json and test_metrics.json and
 writes PNG files to assets/.
@@ -9,12 +9,9 @@ writes PNG files to assets/.
 import json
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
