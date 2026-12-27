@@ -1,4 +1,4 @@
-# Leak-free split of strict.yaml with training-side changes only. Model, input size, split and
+# The split of strict.yaml with training-side changes only. Model, input size, split and
 # augmentation are unchanged.
 #   - class_weights: balanced   the three classes read from original photos are about seven to
 #                               ten times smaller than the others after leaving out the

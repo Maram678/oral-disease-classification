@@ -1,12 +1,13 @@
-# Leak-free split. Same model and hyperparameters as default.yaml; only the class folders and
-# the output folder differ.
+# Original-photo split. Same model and hyperparameters as default.yaml; only the class folders
+# and the output folder differ. This removes the leakage through pre-augmented copies but not
+# the near-identical images inside the other folders; leak_free.yaml removes both.
 #
 # Caries, Tooth Discoloration and Ulcers are read from the dataset's ORIGINAL (un-augmented)
 # photos instead of the pre-augmented "preview" folders. The pre-augmented files are left out
 # entirely: their names (for example caries_0_1001.jpeg) do not say which original photo they
 # came from, so they cannot be kept on the training side of a split by source photo. Training
 # still augments every image on the fly (random resized crop and horizontal flip), and
-# validation and test images are never augmented. See "Leak-free split" in README.md.
+# validation and test images are never augmented. See "Stricter evaluation" in README.md.
 seed: 42
 
 data:

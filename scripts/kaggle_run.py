@@ -4,7 +4,9 @@ It is pushed as the code file of a private Kaggle script kernel with the dataset
 salmansajid05/oral-diseases attached and internet on. The first line below names the job:
 
     documented  tests, the documented configuration (configs/default.yaml), prediction check
-    strict      the leak-free split (configs/strict.yaml), then the improved recipe on that split
+    strict      the original-photo split (configs/strict.yaml), then the improved recipe on it
+    leak_free   the near-copy audit, then the leak-free split (configs/leak_free.yaml) and the
+                improved recipe on it
 
 Each job clones this repository, installs it, times a few training batches, runs a one-epoch
 pass on a small subset of the real data to catch errors, then runs the full training,
@@ -36,6 +38,7 @@ MAX_HOURS = 5.0
 CONFIGS = {
     "documented": ["configs/default.yaml"],
     "strict": ["configs/strict.yaml", "configs/strict_improved.yaml"],
+    "leak_free": ["configs/leak_free.yaml", "configs/leak_free_improved.yaml"],
 }[JOB]
 
 
@@ -148,6 +151,12 @@ def main():
     ).split()
     if JOB == "documented":
         sh("ruff check . && pytest -q", log=RESULTS / "tests.log")
+    if JOB == "leak_free":
+        sh(
+            f"python scripts/near_copy_audit.py --output {RESULTS / 'near_copy_audit.json'} "
+            f"--pairs-dir {WORK / 'pairs_for_visual_check'}",
+            log=RESULTS / "near_copy_audit.log",
+        )
     timing_script = Path("/tmp/time_batches.py")
     timing_script.write_text(TIMING, encoding="utf-8")
 
@@ -180,6 +189,13 @@ def main():
             lines.append(f"$ python -m oral_disease.predict <{path}> (true class: {label})\n{text}")
         (out / "predict.log").write_text("\n".join(lines), encoding="utf-8")
         sh(f"python -m oral_disease.duplicates --config {config_path}", log=out / "duplicates.log")
+        if config["data"].get("group_near_copies") is not None:
+            # The split was grouped at this distance; also count looser matches.
+            sh(
+                f"python -m oral_disease.duplicates --config {config_path} --max-distance 8 "
+                f"--output {out / 'duplicate_check_8bits.json'}",
+                log=out / "duplicates_8bits.log",
+            )
 
         for file in ("history.json", "test_metrics.json", "confusion_matrix.png",
                      "duplicate_check.json"):

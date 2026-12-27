@@ -328,6 +328,29 @@ def test_strict_configs_change_only_the_folders_of_the_augmented_classes():
     assert improved["training"]["output_dir"] != strict["training"]["output_dir"]
 
 
+def test_leak_free_configs_add_only_near_copy_grouping():
+    strict = load_config(CONFIG_DIR / "strict.yaml")
+    leak_free = load_config(CONFIG_DIR / "leak_free.yaml")
+    improved = load_config(CONFIG_DIR / "leak_free_improved.yaml")
+    strict_improved = load_config(CONFIG_DIR / "strict_improved.yaml")
+
+    assert leak_free["data"]["group_near_copies"] == 4
+    different = {
+        key for key in leak_free["data"] if leak_free["data"][key] != strict["data"].get(key)
+    }
+    assert different == {"group_near_copies", "manifest"}
+    assert leak_free["model"] == strict["model"]
+    assert {k: v for k, v in leak_free["training"].items() if k != "output_dir"} == {
+        k: v for k, v in strict["training"].items() if k != "output_dir"
+    }
+    assert improved["data"] == leak_free["data"]
+    assert {k: v for k, v in improved["training"].items() if k != "output_dir"} == {
+        k: v for k, v in strict_improved["training"].items() if k != "output_dir"
+    }
+    outputs = {c["training"]["output_dir"] for c in (strict, leak_free, improved, strict_improved)}
+    assert len(outputs) == 4
+
+
 def test_duplicate_check_finds_resized_and_mirrored_copies(tmp_path):
     rng = np.random.default_rng(1)
     original = Image.fromarray(rng.integers(0, 255, size=(64, 96, 3)).astype(np.uint8))

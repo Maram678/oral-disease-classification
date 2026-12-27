@@ -1,0 +1,33 @@
+# Leak-free split: the original-photo folders of strict.yaml, and in addition every group of
+# near-identical images is kept in one subset. The near-copy audit (results/near_copy_audit.json)
+# found that the Calculus, Gingivitis and Hypodontia folders contain many images that are exact
+# or near-exact copies of each other, so a random split over files puts copies of training
+# images into validation and test. Images whose 64-bit difference hashes, or the hash of one and
+# of the mirror image of the other, differ in at most `group_near_copies` bits form one group.
+# Same model and hyperparameters as default.yaml. See "Stricter evaluation" in README.md.
+seed: 42
+
+data:
+  root: data/oral-diseases
+  sources:
+    Calculus: Calculus/Calculus
+    Caries: Data caries/Data caries/caries orignal data set/done
+    Gingivitis: Gingivitis/Gingivitis
+    Hypodontia: hypodontia/hypodontia
+    Tooth Discoloration: "Tooth Discoloration/Tooth Discoloration /tooth discoloration original dataset/tooth discoloration original dataset"
+    Ulcers: Mouth Ulcer/Mouth Ulcer/ulcer original dataset/ulcer original dataset
+  val_size: 0.18
+  test_size: 0.10
+  group_near_copies: 4
+  manifest: outputs/leak_free/split_manifest.csv
+  image_size: 128
+  batch_size: 32
+  num_workers: 2
+
+model:
+  pretrained: true
+
+training:
+  epochs: 20
+  learning_rate: 0.001
+  output_dir: outputs/leak_free
