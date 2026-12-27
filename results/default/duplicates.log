@@ -1,0 +1,16 @@
+$ python -m oral_disease.duplicates --config configs/default.yaml
+Using existing split manifest: outputs/split_manifest.csv
+val: 669 of 2098 images are within 4 bits of a training image (518 identical)
+  Calculus: 201 of 233
+  Caries: 0 of 429
+  Gingivitis: 336 of 423
+  Hypodontia: 131 of 225
+  Tooth Discoloration: 0 of 330
+  Ulcers: 1 of 458
+test: 368 of 1166 images are within 4 bits of a training image (282 identical)
+  Calculus: 105 of 130
+  Caries: 2 of 238
+  Gingivitis: 190 of 235
+  Hypodontia: 71 of 125
+  Tooth Discoloration: 0 of 184
+  Ulcers: 0 of 254

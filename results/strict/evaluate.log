@@ -1,0 +1,10 @@
+$ python -m oral_disease.evaluate --checkpoint outputs/strict/best.pt
+Test images: 557
+Accuracy:    0.7738
+Macro F1:    0.6783
+  Calculus: precision 0.6981, recall 0.5692, F1 0.6271, images 130
+  Caries: precision 0.6250, recall 0.4545, F1 0.5263, images 22
+  Gingivitis: precision 0.7612, recall 0.8681, F1 0.8111, images 235
+  Hypodontia: precision 0.9070, recall 0.9360, F1 0.9213, images 125
+  Tooth Discoloration: precision 0.4667, recall 0.3889, F1 0.4242, images 18
+  Ulcers: precision 0.8261, recall 0.7037, F1 0.7600, images 27

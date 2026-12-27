@@ -1,0 +1,8 @@
+$ python -m oral_disease.data --config configs/default.yaml
+Wrote 11653 rows to outputs/split_manifest.csv
+Calculus: train 933, val 233, test 130
+Caries: train 1715, val 429, test 238
+Gingivitis: train 1691, val 423, test 235
+Hypodontia: train 901, val 225, test 125
+Tooth Discoloration: train 1320, val 330, test 184
+Ulcers: train 1829, val 458, test 254

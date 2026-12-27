@@ -1,0 +1,20 @@
+{
+  "config": "configs/strict.yaml",
+  "commands": [
+    "python -m oral_disease.data --config configs/strict.yaml",
+    "python -m oral_disease.train --config configs/strict.yaml",
+    "python -m oral_disease.evaluate --checkpoint outputs/strict/best.pt",
+    "python -m oral_disease.duplicates --config configs/strict.yaml"
+  ],
+  "repository_commit": "9844c7f6178f673c93b5d325de5bef6919220bbc",
+  "started_utc": "2026-12-27T16:30:21+00:00",
+  "finished_utc": "2026-12-27T17:36:41+00:00",
+  "hardware": "Kaggle CPU kernel, 4 vCPU, no GPU",
+  "python": "3.13.18",
+  "torch": "2.11.0+cpu",
+  "torchvision": "0.26.0+cpu",
+  "scikit_learn": "1.6.1",
+  "numpy": "2.1.3",
+  "torch_threads": 2,
+  "estimated_hours_before_run": 1.101
+}

@@ -1,0 +1,43 @@
+$ python -m oral_disease.predict <Calculus/Calculus/(101).jpg> (true class: Calculus)
+Probabilities for each condition:
+  0.8565  Calculus
+  0.0566  Gingivitis
+  0.0341  Tooth Discoloration
+  0.0280  Hypodontia
+  0.0237  Caries
+  0.0011  Ulcers
+Prediction: Calculus
+Educational project, not a diagnostic tool.
+
+$ python -m oral_disease.predict <Data caries/Data caries/caries orignal data set/done/107.jpg> (true class: Caries)
+Probabilities for each condition:
+  0.9080  Gingivitis
+  0.0323  Hypodontia
+  0.0276  Ulcers
+  0.0207  Calculus
+  0.0083  Caries
+  0.0031  Tooth Discoloration
+Prediction: Gingivitis
+Educational project, not a diagnostic tool.
+
+$ python -m oral_disease.predict <Gingivitis/Gingivitis/(10).jpg> (true class: Gingivitis)
+Probabilities for each condition:
+  0.9838  Gingivitis
+  0.0073  Caries
+  0.0055  Calculus
+  0.0022  Hypodontia
+  0.0007  Tooth Discoloration
+  0.0005  Ulcers
+Prediction: Gingivitis
+Educational project, not a diagnostic tool.
+
+$ python -m oral_disease.predict <Mouth Ulcer/Mouth Ulcer/ulcer original dataset/ulcer original dataset/10.jpg> (true class: Ulcers)
+Probabilities for each condition:
+  0.5176  Ulcers
+  0.3555  Caries
+  0.0450  Tooth Discoloration
+  0.0312  Gingivitis
+  0.0257  Calculus
+  0.0251  Hypodontia
+Prediction: Ulcers
+Educational project, not a diagnostic tool.

@@ -1,0 +1,39 @@
+# Leak-free split of strict.yaml with training-side changes only. Model, input size, split and
+# augmentation are unchanged.
+#   - class_weights: balanced   the three classes read from original photos are about seven to
+#                               ten times smaller than the others after leaving out the
+#                               pre-augmented copies; balanced weights make each class count
+#                               equally in the loss.
+#   - lr_scheduler: plateau     divide the learning rate by 10 when the validation loss has not
+#                               improved for 2 epochs.
+#   - early_stopping_patience   stop after 5 epochs without a better validation accuracy.
+seed: 42
+
+data:
+  root: data/oral-diseases
+  sources:
+    Calculus: Calculus/Calculus
+    Caries: Data caries/Data caries/caries orignal data set/done
+    Gingivitis: Gingivitis/Gingivitis
+    Hypodontia: hypodontia/hypodontia
+    Tooth Discoloration: "Tooth Discoloration/Tooth Discoloration /tooth discoloration original dataset/tooth discoloration original dataset"
+    Ulcers: Mouth Ulcer/Mouth Ulcer/ulcer original dataset/ulcer original dataset
+  val_size: 0.18
+  test_size: 0.10
+  manifest: outputs/strict/split_manifest.csv   # the same split as strict.yaml
+  image_size: 128
+  batch_size: 32
+  num_workers: 2
+
+model:
+  pretrained: true
+
+training:
+  epochs: 30
+  learning_rate: 0.001
+  class_weights: balanced
+  lr_scheduler: plateau
+  lr_factor: 0.1
+  lr_patience: 2
+  early_stopping_patience: 5
+  output_dir: outputs/strict_improved

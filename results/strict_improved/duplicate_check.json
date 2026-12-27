@@ -1,0 +1,66 @@
+{
+  "max_distance": 4,
+  "hash": "dHash 64-bit, training images also mirrored",
+  "val": {
+    "images": 1002,
+    "near_copy_of_a_training_image": 713,
+    "identical_hash": 559,
+    "per_class": {
+      "Calculus": {
+        "images": 233,
+        "near_copy": 197
+      },
+      "Caries": {
+        "images": 40,
+        "near_copy": 9
+      },
+      "Gingivitis": {
+        "images": 423,
+        "near_copy": 351
+      },
+      "Hypodontia": {
+        "images": 225,
+        "near_copy": 138
+      },
+      "Tooth Discoloration": {
+        "images": 33,
+        "near_copy": 7
+      },
+      "Ulcers": {
+        "images": 48,
+        "near_copy": 11
+      }
+    }
+  },
+  "test": {
+    "images": 557,
+    "near_copy_of_a_training_image": 398,
+    "identical_hash": 298,
+    "per_class": {
+      "Calculus": {
+        "images": 130,
+        "near_copy": 110
+      },
+      "Caries": {
+        "images": 22,
+        "near_copy": 5
+      },
+      "Gingivitis": {
+        "images": 235,
+        "near_copy": 196
+      },
+      "Hypodontia": {
+        "images": 125,
+        "near_copy": 82
+      },
+      "Tooth Discoloration": {
+        "images": 18,
+        "near_copy": 1
+      },
+      "Ulcers": {
+        "images": 27,
+        "near_copy": 4
+      }
+    }
+  }
+}

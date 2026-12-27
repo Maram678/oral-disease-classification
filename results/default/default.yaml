@@ -1,0 +1,30 @@
+# Hyperparameters match the original Kaggle notebook unless noted in the README.
+seed: 42
+
+data:
+  root: data/oral-diseases   # the extracted "Oral Diseases" Kaggle dataset
+  # Class name -> folder (or list of folders) under root. These are the folders the original
+  # notebook read. Folders are searched recursively for .jpg, .jpeg and .png files in any case.
+  # The "Tooth Discoloration " folder inside the dataset ends with a space. If the space was
+  # lost when extracting (Windows cannot keep it), the folder is still found without it.
+  sources:
+    Calculus: Calculus/Calculus
+    Caries: Data caries/Data caries/caries augmented data set/preview
+    Gingivitis: Gingivitis/Gingivitis
+    Hypodontia: hypodontia/hypodontia
+    Tooth Discoloration: "Tooth Discoloration/Tooth Discoloration /Tooth_discoloration_augmented_dataser/preview"
+    Ulcers: Mouth Ulcer/Mouth Ulcer/Mouth_Ulcer_augmented_DataSet/preview
+  val_size: 0.18             # fractions of the whole dataset: 72 / 18 / 10 as in the notebook
+  test_size: 0.10
+  manifest: outputs/split_manifest.csv
+  image_size: 128
+  batch_size: 32
+  num_workers: 2
+
+model:
+  pretrained: true           # ImageNet weights from torchvision (downloaded on first use)
+
+training:
+  epochs: 20
+  learning_rate: 0.001
+  output_dir: outputs

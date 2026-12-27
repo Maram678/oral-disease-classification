@@ -1,0 +1,115 @@
+{
+  "subset": "test",
+  "num_images": 1166,
+  "accuracy": 0.902229845626072,
+  "macro_f1": 0.8782941675021491,
+  "classes": [
+    "Calculus",
+    "Caries",
+    "Gingivitis",
+    "Hypodontia",
+    "Tooth Discoloration",
+    "Ulcers"
+  ],
+  "per_class": {
+    "Calculus": {
+      "precision": 0.7792207792207793,
+      "recall": 0.46153846153846156,
+      "f1-score": 0.5797101449275363,
+      "support": 130.0
+    },
+    "Caries": {
+      "precision": 0.9510204081632653,
+      "recall": 0.9789915966386554,
+      "f1-score": 0.9648033126293996,
+      "support": 238.0
+    },
+    "Gingivitis": {
+      "precision": 0.75,
+      "recall": 0.9191489361702128,
+      "f1-score": 0.8260038240917782,
+      "support": 235.0
+    },
+    "Hypodontia": {
+      "precision": 0.9444444444444444,
+      "recall": 0.952,
+      "f1-score": 0.9482071713147411,
+      "support": 125.0
+    },
+    "Tooth Discoloration": {
+      "precision": 0.9831460674157303,
+      "recall": 0.9510869565217391,
+      "f1-score": 0.9668508287292817,
+      "support": 184.0
+    },
+    "Ulcers": {
+      "precision": 0.9880952380952381,
+      "recall": 0.9803149606299213,
+      "f1-score": 0.9841897233201581,
+      "support": 254.0
+    },
+    "accuracy": 0.902229845626072,
+    "macro avg": {
+      "precision": 0.8993211562232429,
+      "recall": 0.873846818583165,
+      "f1-score": 0.8782941675021491,
+      "support": 1166.0
+    },
+    "weighted avg": {
+      "precision": 0.9037926079569459,
+      "recall": 0.902229845626072,
+      "f1-score": 0.896661273183358,
+      "support": 1166.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      60,
+      4,
+      62,
+      3,
+      1,
+      0
+    ],
+    [
+      0,
+      233,
+      0,
+      2,
+      2,
+      1
+    ],
+    [
+      16,
+      2,
+      216,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      6,
+      119,
+      0,
+      0
+    ],
+    [
+      1,
+      4,
+      1,
+      2,
+      175,
+      1
+    ],
+    [
+      0,
+      2,
+      3,
+      0,
+      0,
+      249
+    ]
+  ]
+}

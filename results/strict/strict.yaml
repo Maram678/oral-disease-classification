@@ -1,0 +1,34 @@
+# Leak-free split. Same model and hyperparameters as default.yaml; only the class folders and
+# the output folder differ.
+#
+# Caries, Tooth Discoloration and Ulcers are read from the dataset's ORIGINAL (un-augmented)
+# photos instead of the pre-augmented "preview" folders. The pre-augmented files are left out
+# entirely: their names (for example caries_0_1001.jpeg) do not say which original photo they
+# came from, so they cannot be kept on the training side of a split by source photo. Training
+# still augments every image on the fly (random resized crop and horizontal flip), and
+# validation and test images are never augmented. See "Leak-free split" in README.md.
+seed: 42
+
+data:
+  root: data/oral-diseases
+  sources:
+    Calculus: Calculus/Calculus
+    Caries: Data caries/Data caries/caries orignal data set/done
+    Gingivitis: Gingivitis/Gingivitis
+    Hypodontia: hypodontia/hypodontia
+    Tooth Discoloration: "Tooth Discoloration/Tooth Discoloration /tooth discoloration original dataset/tooth discoloration original dataset"
+    Ulcers: Mouth Ulcer/Mouth Ulcer/ulcer original dataset/ulcer original dataset
+  val_size: 0.18
+  test_size: 0.10
+  manifest: outputs/strict/split_manifest.csv
+  image_size: 128
+  batch_size: 32
+  num_workers: 2
+
+model:
+  pretrained: true
+
+training:
+  epochs: 20
+  learning_rate: 0.001
+  output_dir: outputs/strict
