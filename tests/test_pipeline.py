@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -18,11 +19,15 @@ from oral_disease.data import (
     split_samples,
     subset_counts,
 )
+from oral_disease import train as train_module
+from oral_disease.duplicates import check_split, dhash
 from oral_disease.evaluate import evaluate
 from oral_disease.model import build_model
 from oral_disease.predict import Predictor
-from oral_disease.train import train
-from oral_disease.utils import load_checkpoint
+from oral_disease.train import class_weights, train
+from oral_disease.utils import load_checkpoint, load_config
+
+CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 
 IMAGES_PER_CLASS = 20
 # Caries is read from two folders, like a class spread over several source folders.
@@ -250,3 +255,99 @@ def test_predict_returns_probabilities_in_eval_mode(trained, data_root):
     assert all(0.0 <= probability <= 1.0 for probability in probabilities)
     assert probabilities == sorted(probabilities, reverse=True)
     assert repeat == results
+
+
+def test_balanced_class_weights_make_each_class_count_equally():
+    weights = class_weights([0, 0, 0, 1], num_classes=2)
+    assert weights.tolist() == pytest.approx([4 / 6, 2.0])
+    # Weight times count is the same for every class.
+    assert (weights * torch.tensor([3.0, 1.0])).tolist() == pytest.approx([2.0, 2.0])
+    with pytest.raises(ValueError, match="at least one training image"):
+        class_weights([0, 0], num_classes=2)
+
+
+def test_plateau_schedule_and_early_stopping(data_root, tmp_path, monkeypatch):
+    # Fixed losses and accuracies: validation never improves after the first epoch.
+    monkeypatch.setattr(train_module, "run_epoch", lambda *args, **kwargs: (1.0, 0.5))
+    config = make_config(data_root, tmp_path)
+    config["training"].update(
+        {
+            "epochs": 10,
+            "class_weights": "balanced",
+            "lr_scheduler": "plateau",
+            "lr_factor": 0.5,
+            "lr_patience": 0,
+            "early_stopping_patience": 2,
+        }
+    )
+    history = train(config)
+
+    assert [entry["epoch"] for entry in history] == [1, 2, 3]
+    assert [entry["learning_rate"] for entry in history] == pytest.approx([1e-3, 1e-3, 5e-4])
+    assert (tmp_path / "best.pt").is_file()
+
+
+def test_unknown_training_options_are_rejected(data_root, tmp_path):
+    config = make_config(data_root, tmp_path)
+    config["training"]["lr_scheduler"] = "cosine"
+    with pytest.raises(ValueError, match="Unknown lr_scheduler"):
+        train(config)
+    config["training"]["lr_scheduler"] = None
+    config["training"]["class_weights"] = "inverse"
+    with pytest.raises(ValueError, match="Unknown class_weights"):
+        train(config)
+
+
+def test_strict_configs_change_only_the_folders_of_the_augmented_classes():
+    default = load_config(CONFIG_DIR / "default.yaml")
+    strict = load_config(CONFIG_DIR / "strict.yaml")
+    improved = load_config(CONFIG_DIR / "strict_improved.yaml")
+
+    assert sorted(strict["data"]["sources"]) == sorted(default["data"]["sources"])
+    changed = {
+        label
+        for label, folder in strict["data"]["sources"].items()
+        if folder != default["data"]["sources"][label]
+    }
+    assert changed == {"Caries", "Tooth Discoloration", "Ulcers"}
+    for folder in strict["data"]["sources"].values():
+        assert "augmented" not in folder.lower() and "preview" not in folder.lower()
+    # The documented hyperparameters are kept; only the manifest and output folder move.
+    for key in ("val_size", "test_size", "image_size", "batch_size"):
+        assert strict["data"][key] == default["data"][key]
+    assert strict["model"] == default["model"]
+    assert strict["seed"] == default["seed"]
+    assert {k: v for k, v in strict["training"].items() if k != "output_dir"} == {
+        k: v for k, v in default["training"].items() if k != "output_dir"
+    }
+    assert strict["data"]["manifest"] != default["data"]["manifest"]
+    assert strict["training"]["output_dir"] != default["training"]["output_dir"]
+    # The improved recipe trains on exactly the same split.
+    assert improved["data"] == strict["data"]
+    assert improved["training"]["output_dir"] != strict["training"]["output_dir"]
+
+
+def test_duplicate_check_finds_resized_and_mirrored_copies(tmp_path):
+    rng = np.random.default_rng(1)
+    original = Image.fromarray(rng.integers(0, 255, size=(64, 96, 3)).astype(np.uint8))
+    original = original.resize((192, 128))  # smooth enough for a stable hash
+    other = Image.fromarray(rng.integers(0, 255, size=(64, 96, 3)).astype(np.uint8))
+    files = {
+        "train/a.png": original,
+        "test/a_small.png": original.resize((96, 64)),
+        "test/a_mirrored.png": original.transpose(Image.Transpose.FLIP_LEFT_RIGHT),
+        "test/b.png": other.resize((192, 128)),
+        "val/a_copy.png": original,
+    }
+    rows = []
+    for name, image in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        image.convert("RGB").save(tmp_path / name)
+        rows.append({"path": name, "label": "X", "subset": name.split("/")[0]})
+
+    assert dhash(original) != dhash(original, flip=True)
+    report = check_split(rows, tmp_path, max_distance=4)
+    assert report["test"]["images"] == 3
+    assert report["test"]["near_copy_of_a_training_image"] == 2
+    assert report["val"]["identical_hash"] == 1
+    assert report["test"]["per_class"]["X"] == {"images": 3, "near_copy": 2}
